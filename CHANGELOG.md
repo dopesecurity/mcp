@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.2] - 2026-12-08
+
+- Update `opentelemetry-api` to fix Dependabot alerts.
+
 ## [0.2.1] — 2026-11-02
 
 - Update `certifi` to 2026.10.23 and require `certifi>=2026.10.23` directly.

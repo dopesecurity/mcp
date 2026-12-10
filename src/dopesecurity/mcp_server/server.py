@@ -22,6 +22,7 @@ _logger = structlog.get_logger("dopesecurity.mcp_server.server")
 if TYPE_CHECKING:
     from dopesecurity.mcp_server.services.custom_categories import CustomCategoriesService
     from dopesecurity.mcp_server.services.endpoints import EndpointsService
+    from dopesecurity.mcp_server.services.global_exceptions import GlobalExceptionsService
     from dopesecurity.mcp_server.services.policies import PoliciesService
 
 
@@ -36,19 +37,22 @@ class AppContext:
     endpoints: EndpointsService
     policies: PoliciesService
     custom_categories: CustomCategoriesService
+    global_exceptions: GlobalExceptionsService
 
 
-def _build_services(flightdeck: FlightdeckClient) -> tuple[Any, Any, Any]:
+def _build_services(flightdeck: FlightdeckClient) -> tuple[Any, Any, Any, Any]:
     # Imported lazily so server.py stays import-safe even before the service
     # modules are written.
     from dopesecurity.mcp_server.services.custom_categories import CustomCategoriesService
     from dopesecurity.mcp_server.services.endpoints import EndpointsService
+    from dopesecurity.mcp_server.services.global_exceptions import GlobalExceptionsService
     from dopesecurity.mcp_server.services.policies import PoliciesService
 
     return (
         EndpointsService(flightdeck),
         PoliciesService(flightdeck),
         CustomCategoriesService(flightdeck),
+        GlobalExceptionsService(flightdeck),
     )
 
 
@@ -76,7 +80,7 @@ def _make_lifespan(
             ) as http:
                 token_manager = FlightdeckTokenManager(http=http, settings=settings)
                 flightdeck = FlightdeckClient(http=http, token_manager=token_manager)
-                endpoints, policies, custom_categories = _build_services(flightdeck)
+                endpoints, policies, custom_categories, global_exceptions = _build_services(flightdeck)
                 _logger.info("server.lifespan.ready")
                 yield AppContext(
                     settings=settings,
@@ -85,6 +89,7 @@ def _make_lifespan(
                     endpoints=endpoints,
                     policies=policies,
                     custom_categories=custom_categories,
+                    global_exceptions=global_exceptions,
                 )
         except Exception as exc:
             _logger.exception(
@@ -104,6 +109,7 @@ def _register_tools(
 ) -> None:
     from dopesecurity.mcp_server.tools.custom_categories import register_custom_category_tools
     from dopesecurity.mcp_server.tools.endpoints import register_endpoint_tools
+    from dopesecurity.mcp_server.tools.global_exceptions import register_global_exception_tools
     from dopesecurity.mcp_server.tools.policies import register_policy_tools
 
     register_endpoint_tools(mcp, enable_mutations=enable_mutations)
@@ -113,6 +119,11 @@ def _register_tools(
         enable_destructive=enable_destructive,
     )
     register_custom_category_tools(
+        mcp,
+        enable_mutations=enable_mutations,
+        enable_destructive=enable_destructive,
+    )
+    register_global_exception_tools(
         mcp,
         enable_mutations=enable_mutations,
         enable_destructive=enable_destructive,

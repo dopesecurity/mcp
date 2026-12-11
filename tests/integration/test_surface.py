@@ -19,6 +19,9 @@ READ_TOOLS = {
     "get_policy_application_bypass_entries",
     "list_custom_categories",
     "get_custom_category_urls",
+    "get_global_exception",
+    "list_global_exceptions",
+    "list_policy_global_exceptions",
 }
 
 WRITE_TOOLS = {
@@ -34,6 +37,8 @@ WRITE_TOOLS = {
     "create_custom_category",
     "add_urls_to_custom_category",
     "delete_single_url_from_custom_category",
+    "create_global_exception",
+    "update_global_exception",
 }
 
 DESTRUCTIVE_TOOLS = {
@@ -43,6 +48,7 @@ DESTRUCTIVE_TOOLS = {
     "reset_policy_application_bypass_to_base",
     "delete_custom_category",
     "delete_all_urls_from_custom_category",
+    "delete_global_exception",
 }
 
 

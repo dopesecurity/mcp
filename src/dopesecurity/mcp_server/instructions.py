@@ -58,7 +58,7 @@ PREFER NARROW WRITES (WHEN A WRITE HAS BEEN AUTHORIZED)
   the category.
 - Reserve wholesale tools — `reset_*_to_base`,
   `delete_all_urls_from_custom_category`, `delete_policy`,
-  `delete_custom_category` — for explicit "start over" requests.
+  `delete_custom_category`, `delete_global_exception` — for explicit "start over" requests.
 - Never use a destructive tool as a diagnostic step.
 
 PAGINATION

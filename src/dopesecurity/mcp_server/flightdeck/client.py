@@ -412,6 +412,50 @@ class FlightdeckClient:
             json=None,
         )
 
+    # ---- global exceptions ---------------------------------------------------
+
+    async def create_global_exception(self, body: Mapping[str, Any]) -> Any:
+        return await self._send("POST", "/global_exceptions", params=None, json=body)
+
+    async def list_global_exceptions(self, params: Mapping[str, Any]) -> Any:
+        return await self._send("GET", "/global_exceptions", params=params, json=None)
+
+    async def get_global_exception(self, global_exception_id: str) -> Any:
+        return await self._send(
+            "GET",
+            f"/global_exceptions/{_encode_segment(global_exception_id)}",
+            params=None,
+            json=None,
+        )
+
+    async def update_global_exception(
+        self, global_exception_id: str, body: Mapping[str, Any]
+    ) -> Any:
+        return await self._send(
+            "PUT",
+            f"/global_exceptions/{_encode_segment(global_exception_id)}",
+            params=None,
+            json=body,
+        )
+
+    async def delete_global_exception(self, global_exception_id: str) -> Any:
+        return await self._send(
+            "DELETE",
+            f"/global_exceptions/{_encode_segment(global_exception_id)}",
+            params=None,
+            json=None,
+        )
+
+    async def list_policy_global_exceptions(
+        self, policy_name: str, params: Mapping[str, Any]
+    ) -> Any:
+        return await self._send(
+            "GET",
+            f"/policies/{_encode_segment(policy_name)}/global_exceptions",
+            params=params,
+            json=None,
+        )
+
 
 def _safe_json(response: httpx.Response) -> Any | None:
     try:

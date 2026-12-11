@@ -7,7 +7,7 @@ info:
     Stay tuned for upcoming updates that will enhance the capabilities
     and features of this API.
 
-  version: 1.0.4
+  version: 1.0.3
   termsOfService: https://dope.security/legal/eula
   contact:
     email: support@dope.security
@@ -44,17 +44,12 @@ paths:
       tags:
         - Authorization
       summary: Generate Flightdeck API access token
-      security:
-        - OAuthClientBasic: []
-        - {}
       description: |
         Use this API to generate an access token for use with the Flightdeck API. A valid access token returned from
         this API is required in all other Flightdeck API calls.
 
-        Token generation is based on the OAuth 2.0 Client Credentials Flow. Send token request parameters as
-        `application/x-www-form-urlencoded` and authenticate with HTTP Basic, the recommended method, or with both
-        `client_id` and `client_secret` in the form body. Do not use both authentication methods in one request.
-        Use the returned token in the HTTP Authorization header as follows:
+        Token generation is based on the OAuth 2.0 Client Credentials Flow. The returned token is used within the
+        HTTP Authorization header as follows:
 
         `Authorization: Bearer <access token>`
 
@@ -62,14 +57,14 @@ paths:
         - The required `client_id` and `client_secret` are created by an admin via the dope console.
         - Returned access tokens are valid for a limited time period. Clients must check the `expires_in` value in
         the response to generate a new access token before the current one expires.
-        - Tokens use the existing Application role permissions. Named OAuth scopes are not supported.
-        - For form-encoded requests, omit `scope` or leave it empty. A nonempty value returns `400 invalid_scope`.
+        - The OAuth scopes parameter is not supported and if provided will be ignored. The scopes returned in the access
+        token are set directly by the authorization server.
       requestBody:
         required: true
         content:
-          application/x-www-form-urlencoded:
+          application/json:
             schema:
-              type: object
+              type: "object"
               properties:
                 grant_type:
                   type: string
@@ -78,15 +73,14 @@ paths:
                     - client_credentials
                 client_id:
                   type: string
-                  description: Your application's Client ID when using body credentials.
+                  description: Your application's Client ID.
                 client_secret:
                   type: string
-                  description: Your application's Client Secret when using body credentials.
-                scope:
-                  type: string
-                  description: Omit this parameter or leave it empty. Nonempty values return invalid_scope.
+                  description: Your application's Client Secret.
               required:
                 - grant_type
+                - client_id
+                - client_secret
       responses:
         "200":
           description: OK
@@ -120,12 +114,6 @@ paths:
                 $ref: "#/components/schemas/OAuthError"
         "401":
           description: Client not authorized
-          headers:
-            WWW-Authenticate:
-              description: Advertises HTTP Basic client authentication.
-              schema:
-                type: string
-                example: 'Basic realm="token"'
           content:
             application/json:
               schema:
@@ -288,14 +276,11 @@ paths:
       description: |
         Use this API to get a paginated list of all your policies, ordered by policy name.
 
-        Each item includes the policy name, last-modified timestamp, SSL inspection status, data
-        anonymization status, and the number of conflicting assignments.
+        Each item includes the policy name, last-modified timestamp, SSL inspection status, and
+        the number of conflicting assignments.
 
         The `sslInspection` field returns the effective value (`enabled` or `disabled`). If SSL
         inspection is not explicitly configured on a policy, the value is inherited from the Base Policy.
-
-        The `dataAnonymization` field returns the effective value (`enabled` or `disabled`). If data
-        anonymization is not explicitly configured on a policy, the value is inherited from the Base Policy.
 
         Results are returned in pages using cursor-based pagination.
       security:
@@ -344,11 +329,9 @@ paths:
                         - policyName: "Base Policy"
                           updatedAt: "2025-07-01T10:00:00+00:00"
                           sslInspection: "enabled"
-                          dataAnonymization: "enabled"
                         - policyName: "Engineering"
                           updatedAt: "2025-07-23T08:30:09+00:00"
                           sslInspection: "enabled"
-                          dataAnonymization: "disabled"
                           clashCount: 3
                       pageInfo:
                         endCursor: "RW5naW5lZXJpbmc="
@@ -361,12 +344,10 @@ paths:
                         - policyName: "Finance"
                           updatedAt: "2025-07-10T14:20:00+00:00"
                           sslInspection: "disabled"
-                          dataAnonymization: "disabled"
                           clashCount: 1
                         - policyName: "HR"
                           updatedAt: "2025-07-15T09:00:00+00:00"
                           sslInspection: "enabled"
-                          dataAnonymization: "disabled"
                           clashCount: 0
                       pageInfo:
                         endCursor: "SFI="
@@ -829,9 +810,6 @@ paths:
 
         Each provided field fully replaces that assignment list. Omitted fields are preserved.
         Send an empty array to unassign all users or groups.
-
-        All submitted users/groups must be valid and not assigned to any policy currently. The
-        API will reject such requests and list the invalid or conflicting entries in the response.
       security:
         - BearerAuth: []
       tags:
@@ -907,16 +885,6 @@ paths:
                         details:
                           userGroupPolicyNames:
                             conflict@example.com: "Marketing"
-                users_groups_not_found:
-                  summary: Users/groups not found in directory
-                  value:
-                    errors:
-                      - message: "Users or groups not found in the directory"
-                        details:
-                          users:
-                            - invalid-user@example.com
-                          groups:
-                            - invalid-group@example.com
         "403":
           description: Access denied
           content:
@@ -1560,183 +1528,6 @@ paths:
                   value:
                     errors:
                       - message: "At least one of 'mac' or 'windows' must be provided."
-        "403":
-          description: Access denied
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Errors"
-        "500":
-          description: Internal server error.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Errors"
-
-  /policies/{policy_name}/ssl-inspection:
-    get:
-      summary: Get SSL Inspection Configuration
-      description: |
-        Use this API to get the SSL inspection configuration for a policy.
-
-        The response returns `sslInspection` as an object containing the resolved
-        `state` (always `enabled` or `disabled`) and `inheritsFromBase` indicating
-        whether the policy inherits SSL inspection from the Base Policy.
-      security:
-        - BearerAuth: []
-      tags:
-        - Policies
-      parameters:
-        - in: path
-          name: policy_name
-          required: true
-          description: The name of the policy to retrieve SSL inspection for
-          schema:
-            type: string
-            example: "Engineering"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      sslInspection:
-                        $ref: "#/components/schemas/SslInspectionResponse"
-                    required:
-                      - sslInspection
-                required:
-                  - data
-              examples:
-                own_state:
-                  summary: Policy with custom SSL inspection state
-                  value:
-                    data:
-                      sslInspection:
-                        inheritsFromBase: false
-                        state: "disabled"
-                inherited_state:
-                  summary: Policy inheriting SSL inspection from Base Policy
-                  value:
-                    data:
-                      sslInspection:
-                        inheritsFromBase: true
-                        state: "enabled"
-        "400":
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Errors"
-              examples:
-                policy_not_found:
-                  summary: Policy not found
-                  value:
-                    errors:
-                      - message: "Policy not found"
-        "403":
-          description: Access denied
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Errors"
-        "500":
-          description: Internal server error.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Errors"
-    put:
-      summary: Update SSL Inspection Configuration
-      description: |
-        Use this API to update the SSL inspection configuration for a policy.
-
-        The request body must be either:
-        - `{"state": "enabled" | "disabled"}` to set a custom state on this policy, OR
-        - `{"inheritsFromBase": true}` to make this policy inherit SSL inspection from the Base Policy.
-
-        Exactly one of these two shapes is allowed. Anything else (extra fields,
-        both fields, `inheritsFromBase: false`) returns `400`. The Base Policy
-        cannot inherit from itself; setting `inheritsFromBase: true` on the Base
-        Policy returns `400`.
-      operationId: updateSslInspection
-      security:
-        - BearerAuth: []
-      tags:
-        - Policies
-      parameters:
-        - in: path
-          name: policy_name
-          required: true
-          description: The name of the policy to update SSL inspection for
-          schema:
-            type: string
-            example: "Engineering"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  type: object
-                  properties:
-                    sslInspection:
-                      oneOf:
-                        - $ref: "#/components/schemas/SslInspectionStateBody"
-                        - $ref: "#/components/schemas/BaseInheritance"
-                  required:
-                    - sslInspection
-            examples:
-              set_custom_state:
-                summary: Set custom SSL inspection state on a policy
-                value:
-                  data:
-                    sslInspection:
-                      state: "enabled"
-              reset_to_base:
-                summary: Reset SSL inspection to inherit from Base Policy
-                value:
-                  data:
-                    sslInspection:
-                      inheritsFromBase: true
-      responses:
-        "200":
-          description: SSL inspection updated successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SuccessMessage"
-        "400":
-          description: Bad request or policy not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Errors"
-              examples:
-                policy_not_found:
-                  summary: Policy not found
-                  value:
-                    errors:
-                      - message: "Policy not found"
-                base_policy_cannot_inherit:
-                  summary: Base Policy cannot inherit from itself
-                  value:
-                    errors:
-                      - message: "Base Policy cannot inherit SSL inspection from itself"
-                invalid_body:
-                  summary: Invalid SSL inspection body
-                  value:
-                    errors:
-                      - message: "'sslInspection' body must be either {'state': 'enabled' | 'disabled'}
-                                or {'inheritsFromBase': true}."
         "403":
           description: Access denied
           content:
@@ -2635,9 +2426,6 @@ components:
         type: string
 
   securitySchemes:
-    OAuthClientBasic:
-      type: http
-      scheme: basic
     BearerAuth:
       type: http
       scheme: bearer
@@ -2667,16 +2455,6 @@ components:
             If SSL inspection is not explicitly configured on this policy, the value is
             inherited from the Base Policy.
           example: "enabled"
-        dataAnonymization:
-          type: string
-          enum:
-            - enabled
-            - disabled
-          description: |
-            Effective data anonymization status for this policy.
-            If data anonymization is not explicitly configured on this policy, the value is
-            inherited from the Base Policy.
-          example: "disabled"
         clashCount:
           type: integer
           description:
@@ -2687,7 +2465,6 @@ components:
         - policyName
         - updatedAt
         - sslInspection
-        - dataAnonymization
     AssignedUser:
       type: object
       description: A user assigned to a policy
@@ -2795,29 +2572,6 @@ components:
           description: Always `true`. Signals that settings are inherited from the base policy.
       required:
         - inheritsFromBase
-    SslInspectionStateBody:
-      type: object
-      description: Set a custom SSL inspection state on a policy.
-      properties:
-        state:
-          type: string
-          enum:
-            - enabled
-            - disabled
-          description: The state of SSL inspection for this policy.
-      required:
-        - state
-    SslInspectionResponse:
-      description: SSL inspection configuration for a policy.
-      allOf:
-        - $ref: "#/components/schemas/SslInspectionStateBody"
-        - type: object
-          properties:
-            inheritsFromBase:
-              type: boolean
-              description: Whether SSL inspection is inherited from the Base Policy.
-          required:
-            - inheritsFromBase
     CategoryRestrictionUpdate:
       type: object
       description: Category restriction settings used in write operations

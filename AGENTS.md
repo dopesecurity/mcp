@@ -57,8 +57,7 @@ server for the dope.security Flightdeck partner API.
 - `tests/integration/` — deterministic MCP-over-stdio integration tests
   against the `apac.acme.test` sandbox tenant on internal Flightdeck.
   See [`tests/integration/README.md`](tests/integration/README.md).
-- `docs/` — design notes, OpenAPI spec (`partner_api.yaml`), and
-  implementation/integration plans.
+- `docs/` — the Flightdeck partner OpenAPI spec (`partner_api.yaml`).
 
 ## Toolchain
 

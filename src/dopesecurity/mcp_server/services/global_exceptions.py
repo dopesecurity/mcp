@@ -9,18 +9,19 @@ from pydantic import BaseModel
 
 from dopesecurity.mcp_server.errors import InvalidToolInputError
 from dopesecurity.mcp_server.flightdeck.client import FlightdeckClient
-from dopesecurity.mcp_server.flightdeck.models import (
-    GlobalException,
-    GlobalExceptionBody,
-    GlobalExceptionList,
+from dopesecurity.mcp_server.flightdeck.models import GlobalExceptionBody
+from dopesecurity.mcp_server.schemas import (
+    GlobalExceptionItem,
+    PageInfo,
+    SuccessResult,
+    strip_data,
 )
-from dopesecurity.mcp_server.schemas import SuccessResult, strip_data
 
 
 class GlobalExceptionsPage(BaseModel):
     """One page of global exceptions; pass `next_cursor` back as `after`."""
 
-    global_exceptions: list[GlobalException]
+    global_exceptions: list[GlobalExceptionItem]
     next_cursor: str | None = None
 
 
@@ -34,16 +35,18 @@ def _page_params(first: int | None, after: str | None) -> dict[str, Any]:
 
 
 def _to_page(payload: Any) -> GlobalExceptionsPage:
-    data = GlobalExceptionList.model_validate(strip_data(payload))
+    data = strip_data(payload)
+    page_info = PageInfo.model_validate(data["pageInfo"])
     return GlobalExceptionsPage(
-        global_exceptions=data.global_exceptions,
-        next_cursor=data.page_info.end_cursor if data.page_info.has_next_page else None,
+        global_exceptions=[
+            GlobalExceptionItem.model_validate(item) for item in data["globalExceptions"]
+        ],
+        next_cursor=page_info.end_cursor if page_info.has_next_page else None,
     )
 
 
-def _to_item(payload: Any) -> GlobalException:
-    data = strip_data(payload)
-    return GlobalException.model_validate(data["globalException"])
+def _to_item(payload: Any) -> GlobalExceptionItem:
+    return GlobalExceptionItem.model_validate(strip_data(payload)["globalException"])
 
 
 def _body(body: GlobalExceptionBody) -> Mapping[str, Any]:
@@ -54,7 +57,7 @@ class GlobalExceptionsService:
     def __init__(self, flightdeck: FlightdeckClient) -> None:
         self._flightdeck = flightdeck
 
-    async def get(self, global_exception_id: str) -> GlobalException:
+    async def get(self, global_exception_id: str) -> GlobalExceptionItem:
         return _to_item(await self._flightdeck.get_global_exception(global_exception_id))
 
     async def list(
@@ -86,12 +89,12 @@ class GlobalExceptionsService:
         )
         return _to_page(payload)
 
-    async def create(self, body: GlobalExceptionBody) -> GlobalException:
+    async def create(self, body: GlobalExceptionBody) -> GlobalExceptionItem:
         return _to_item(await self._flightdeck.create_global_exception(_body(body)))
 
     async def update(
         self, global_exception_id: str, body: GlobalExceptionBody
-    ) -> GlobalException:
+    ) -> GlobalExceptionItem:
         payload = await self._flightdeck.update_global_exception(
             global_exception_id, _body(body)
         )

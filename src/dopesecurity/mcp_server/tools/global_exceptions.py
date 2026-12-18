@@ -6,8 +6,8 @@ from typing import Literal
 
 from mcp.server.mcpserver import Context, MCPServer
 
-from dopesecurity.mcp_server.flightdeck.models import GlobalException, GlobalExceptionBody
-from dopesecurity.mcp_server.schemas import SuccessResult
+from dopesecurity.mcp_server.flightdeck.models import GlobalExceptionBody
+from dopesecurity.mcp_server.schemas import GlobalExceptionItem, SuccessResult
 from dopesecurity.mcp_server.services.global_exceptions import GlobalExceptionsPage
 from dopesecurity.mcp_server.tools import get_app_context
 
@@ -38,7 +38,7 @@ def _register_read_tools(mcp: MCPServer) -> None:
             "listed groups and users, across the listed policies."
         ),
     )
-    async def get_global_exception(ctx: Context, global_exception_id: str) -> GlobalException:
+    async def get_global_exception(ctx: Context, global_exception_id: str) -> GlobalExceptionItem:
         return await get_app_context(ctx).global_exceptions.get(global_exception_id)
 
     @mcp.tool(
@@ -96,7 +96,7 @@ def _register_write_tools(mcp: MCPServer) -> None:
         groups: list[str] | None = None,
         users: list[str] | None = None,
         policies: list[str] | None = None,
-    ) -> GlobalException:
+    ) -> GlobalExceptionItem:
         body = GlobalExceptionBody(
             name=name,
             action=action,
@@ -127,7 +127,7 @@ def _register_write_tools(mcp: MCPServer) -> None:
         groups: list[str] | None = None,
         users: list[str] | None = None,
         policies: list[str] | None = None,
-    ) -> GlobalException:
+    ) -> GlobalExceptionItem:
         body = GlobalExceptionBody(
             name=name,
             action=action,

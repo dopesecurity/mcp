@@ -87,6 +87,8 @@ async def test_get_returns_global_exception_for_quoted_id() -> None:
     assert request.url.raw_path == b"/v1/global_exceptions/a%2Fb"
     assert result.id == "ge1"
     assert result.custom_categories == ["Socials"]
+    assert result.model_dump()["updated_at"] == GE["updatedAt"]
+    assert "customCategories" not in result.model_dump(by_alias=True)
 
 
 async def test_list_all_passes_cursor_and_returns_next_cursor() -> None:

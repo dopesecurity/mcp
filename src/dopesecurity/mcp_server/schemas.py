@@ -535,12 +535,34 @@ class CustomCategoryUrlsResult(BaseModel):
     urls: list[str] = Field(default_factory=list)
 
 
+class GlobalExceptionItem(_StrictSnakeModel):
+    """A global exception exposed in MCP outputs."""
+
+    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+
+    _input_aliases: ClassVar[dict[str, str]] = {
+        "customCategories": "custom_categories",
+        "updatedAt": "updated_at",
+    }
+
+    id: str
+    name: str
+    action: Literal["ALLOW", "BLOCK", "WARNING"]
+    categories: list[str] = Field(default_factory=list)
+    custom_categories: list[str] = Field(default_factory=list)
+    groups: list[str] = Field(default_factory=list)
+    users: list[str] = Field(default_factory=list)
+    policies: list[str] = Field(default_factory=list)
+    updated_at: str
+
+
 __all__ = [
     "CustomApplicationPlatformBlock",
     "CustomApplicationPlatformUpdate",
     "CustomCategoryItem",
     "CustomCategoryUrlsResult",
     "CustomUrlBypassItem",
+    "GlobalExceptionItem",
     "CustomUrlBypassUpdate",
     "DefaultApplicationPlatformBlock",
     "DefaultApplicationPlatformUpdate",

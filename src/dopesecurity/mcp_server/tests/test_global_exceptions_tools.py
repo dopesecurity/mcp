@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import SecretStr
@@ -70,3 +72,24 @@ async def test_get_global_exception_without_id_is_rejected_at_the_boundary() -> 
     server = create_server(_settings())
     with pytest.raises(ToolError, match="global_exception_id"):
         await server.call_tool("get_global_exception", {})
+
+
+@pytest.mark.parametrize(
+    "tool_name",
+    [
+        "get_global_exception",
+        "list_global_exceptions",
+        "list_policy_global_exceptions",
+        "create_global_exception",
+        "update_global_exception",
+    ],
+)
+async def test_global_exception_output_schema_is_snake_case(tool_name: str) -> None:
+    server = create_server(_settings(enable_mutations=True))
+    tools = {t.name: t for t in await server.list_tools()}
+    schema = json.dumps(tools[tool_name].output_schema)
+
+    assert "custom_categories" in schema
+    assert "updated_at" in schema
+    assert "customCategories" not in schema
+    assert "updatedAt" not in schema

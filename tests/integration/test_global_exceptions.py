@@ -10,7 +10,7 @@ from .harness import IntegrationConfig, ToolError, integration, make_tag
 async def test_global_exception_full_lifecycle(
     integration_config: IntegrationConfig,
 ) -> None:
-    group = integration_config.test_group_email
+    user = integration_config.test_user_email
     async with integration(integration_config) as (mcp, cleaner):
         policy = make_tag("gepolicy")
         await mcp.call("create_policy", {"policy_name": policy})
@@ -21,7 +21,7 @@ async def test_global_exception_full_lifecycle(
             {
                 "name": make_tag("ge"),
                 "action": "ALLOW",
-                "groups": [group],
+                "users": [user],
                 "policies": [policy],
             },
         )
@@ -29,7 +29,7 @@ async def test_global_exception_full_lifecycle(
         cleaner.track_global_exception(ge_id)
 
         fetched = await mcp.call("get_global_exception", {"global_exception_id": ge_id})
-        assert fetched["groups"] == [group.lower()]
+        assert fetched["users"] == [user.lower()]
         assert fetched["policies"] == [policy]
         assert "updated_at" in fetched
 
@@ -38,10 +38,8 @@ async def test_global_exception_full_lifecycle(
         )
         assert ge_id in [item["id"] for item in by_policy["global_exceptions"]]
 
-        by_group = await mcp.call(
-            "list_global_exceptions", {"group": group, "first": 100}
-        )
-        assert ge_id in [item["id"] for item in by_group["global_exceptions"]]
+        by_user = await mcp.call("list_global_exceptions", {"user": user, "first": 100})
+        assert ge_id in [item["id"] for item in by_user["global_exceptions"]]
 
         updated = await mcp.call(
             "update_global_exception",
@@ -53,7 +51,7 @@ async def test_global_exception_full_lifecycle(
             },
         )
         assert updated["action"] == "BLOCK"
-        assert updated["groups"] == []
+        assert updated["users"] == []
 
         await mcp.call("delete_global_exception", {"global_exception_id": ge_id})
         cleaner.global_exceptions.remove(ge_id)

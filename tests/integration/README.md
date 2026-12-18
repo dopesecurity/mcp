@@ -12,11 +12,7 @@ in the loop) and asserts on structured results.
 > any other tenant — it mutates state aggressively and only this tenant
 > is treated as disposable.
 
-This complements:
-
-- the unit tests under `src/.../tests/` (HTTP mocked), and
-- the LLM-driven scenarios planned in
-  [`docs/plans/integration-scenarios.md`](../../docs/plans/integration-scenarios.md).
+This complements the unit tests under `src/.../tests/` (HTTP mocked).
 
 ## Running
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -18,10 +18,15 @@ class TokenResponse(BaseModel):
     expires_in: float
 
 
-class PageInfo(BaseModel):
-    """Cursor pagination info as returned by Flightdeck."""
+class GlobalExceptionBody(BaseModel):
+    """Create/replace body for a global exception (sent under `data`)."""
 
     model_config = ConfigDict(populate_by_name=True)
 
-    end_cursor: str | None = Field(default=None, alias="endCursor")
-    has_next_page: bool = Field(default=False, alias="hasNextPage")
+    name: str
+    action: Literal["ALLOW", "BLOCK", "WARNING"]
+    categories: list[str] = Field(default_factory=list)
+    custom_categories: list[str] = Field(default_factory=list, alias="customCategories")
+    groups: list[str] = Field(default_factory=list)
+    users: list[str] = Field(default_factory=list)
+    policies: list[str] = Field(default_factory=list)

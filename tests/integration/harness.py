@@ -114,6 +114,7 @@ class Cleaner:
     mcp: McpHarness
     policies: list[str] = field(default_factory=list)
     custom_categories: list[str] = field(default_factory=list)
+    global_exceptions: list[str] = field(default_factory=list)
 
     def track_policy(self, name: str) -> None:
         self.policies.append(name)
@@ -121,7 +122,22 @@ class Cleaner:
     def track_custom_category(self, name: str) -> None:
         self.custom_categories.append(name)
 
+    def track_global_exception(self, global_exception_id: str) -> None:
+        self.global_exceptions.append(global_exception_id)
+
     async def run(self) -> None:
+        for global_exception_id in reversed(self.global_exceptions):
+            try:
+                await self.mcp.call(
+                    "delete_global_exception",
+                    {"global_exception_id": global_exception_id},
+                )
+            except Exception as exc:  # noqa: BLE001
+                log.warning(
+                    "cleanup.delete_global_exception.failed",
+                    id=global_exception_id,
+                    error=str(exc),
+                )
         for name in reversed(self.policies):
             try:
                 await self.mcp.call("delete_policy", {"policy_name": name})

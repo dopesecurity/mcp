@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-12-10
+
+- Add tools to get, list (all, by policy, by group or user), create, update and
+  delete global exceptions. Create and update are gated on
+  `DOPE_ENABLE_MUTATIONS`; delete additionally requires
+  `DOPE_ENABLE_DESTRUCTIVE`.
+- The partner spec copy now includes the global exception routes.
+
 ## [0.2.2] - 2026-12-08
 
 - Update `opentelemetry-api` to fix Dependabot alerts.

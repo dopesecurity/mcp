@@ -143,6 +143,27 @@ environment variables. You can grab the credentials from the
 | `delete_custom_category`              | Delete a whole custom category.      |
 | `delete_all_urls_from_custom_category`| Wipe every URL from a category.      |
 
+### Global exceptions (read)
+
+| Tool                           | Description                                       |
+| ------------------------------ | ------------------------------------------------- |
+| `get_global_exception`         | Get one global exception by id.                   |
+| `list_global_exceptions`       | List global exceptions (optionally by group/user).|
+| `list_policy_global_exceptions`| List global exceptions applying to a policy.      |
+
+### Global exceptions (write — only when mutations enabled)
+
+| Tool                      | Description                              |
+| ------------------------- | ---------------------------------------- |
+| `create_global_exception` | Create a global exception.               |
+| `update_global_exception` | Replace a global exception by id.        |
+
+### Global exceptions (destructive — only when both mutations and destructive are enabled)
+
+| Tool                      | Description                              |
+| ------------------------- | ---------------------------------------- |
+| `delete_global_exception` | Delete a global exception.               |
+
 ## Developing
 
 ### Setup and verification
